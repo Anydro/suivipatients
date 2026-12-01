@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suivi Bloc">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Aucune connexion sortante possible : la page ne peut rien envoyer ailleurs que vers son propre site (et n'envoie rien). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<title>Suivi Bloc</title>
+<style>
+:root{--bg:#0f172a;--card:rgba(30,41,59,.72);--line:rgba(148,163,184,.18);--tx:#e2e8f0;--mut:#94a3b8;--grad:linear-gradient(135deg,#ef4444,#f97316);--sa-b:env(safe-area-inset-bottom,0px);--sa-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font:15px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+body{background:linear-gradient(180deg,#0f172a 0%,#131d35 55%,#1e293b 100%) fixed;min-height:100vh;overscroll-behavior-y:none}
+button{font-family:inherit;cursor:pointer}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.muted{color:var(--mut)}.small{font-size:13px}.tiny{font-size:11.5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sp{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>label.f{min-width:0}
+/* header / nav */
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(var(--sa-t) + 8px) 12px 10px;background:rgba(15,23,42,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header.top h1{flex:1;margin:0;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.ibtn{width:38px;height:38px;flex:0 0 38px;border-radius:12px;border:1px solid var(--line);background:rgba(30,41,59,.6);color:var(--tx);display:grid;place-items:center;padding:0}
+main{padding:12px 12px calc(100px + var(--sa-b));max-width:720px;margin:0 auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:6px 4px calc(6px + var(--sa-b));background:rgba(15,23,42,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav.tabs button{position:relative;background:none;border:0;color:var(--mut);font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
+nav.tabs button.on{color:#fb923c}
+nav.tabs .fab{width:52px;height:52px;margin:-22px auto 0;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px rgba(239,68,68,.35);padding:0}
+.badge{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:18px}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.card.tap{cursor:pointer}
+.card.warn{border-color:rgba(245,158,11,.45);background:rgba(120,53,15,.25)}
+.card.alert{border-color:rgba(239,68,68,.45);background:rgba(127,29,29,.22)}
+.sec-t{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.sec-t:first-child{margin-top:4px}
+.who{font-size:15.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:#cbd5e1;font-size:13.5px;margin-top:3px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pill{font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap;font-weight:600;flex:0 0 auto}
+.p-late{background:rgba(239,68,68,.2);color:#fca5a5}
+.p-todo{background:rgba(245,158,11,.18);color:#fcd34d}
+.p-conv{background:rgba(56,189,248,.18);color:#7dd3fc}
+.p-done{background:rgba(16,185,129,.18);color:#6ee7b7}
+.p-off{background:rgba(148,163,184,.16);color:#cbd5e1}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(51,65,85,.7);border:1px solid var(--line);margin:3px 4px 0 0}
+.tag.hot{background:var(--grad);border-color:transparent;color:#fff;font-weight:600}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.empty{text-align:center;color:var(--mut);padding:26px 12px}
+/* buttons & forms */
+.btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:rgba(51,65,85,.55);color:var(--tx);border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--grad);border-color:transparent;color:#fff}
+.btn.sm{padding:7px 11px;font-size:13.5px;border-radius:10px}
+.btn.danger{color:#fca5a5;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
+.btn.block{width:100%;margin-top:8px}
+.btn:disabled{opacity:.5}
+label.f{display:block;margin:12px 0 0}
+label.f>span{display:block;font-size:12.5px;color:var(--mut);margin:0 0 5px 2px}
+input,select,textarea{width:100%;font-size:16px;color:var(--tx);background:rgba(15,23,42,.7);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;font-family:inherit}
+select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#94a3b8 50%),linear-gradient(135deg,#94a3b8 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+input:focus,select:focus,textarea:focus{border-color:#fb923c}
+input[type=date]{min-height:44px;-webkit-appearance:none;appearance:none;display:block}
+input[type=checkbox]{width:20px;height:20px;accent-color:#f97316;flex:0 0 20px;margin:0}
+textarea{resize:vertical}
+label.chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:rgba(30,41,59,.75);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:14px}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff;font-weight:600}
+.seg{display:flex;background:rgba(15,23,42,.65);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:8px 4px;border-radius:9px;font-size:13.5px;font-weight:600}
+.seg button.on{background:var(--grad);color:#fff}
+.form-actions{display:flex;gap:10px;margin-top:16px}.form-actions .btn{flex:1}
+.fu-row{display:grid;grid-template-columns:1fr 150px 36px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fu-row:last-child{border-bottom:0}
+.fu-row input{padding:6px 8px;min-height:38px;font-size:15px}
+.x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(239,68,68,.08);color:#fca5a5;font-size:18px;padding:0}
+.tl{position:relative}
+.tl-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tl-item:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:0 0 10px}
+.d-late{background:#ef4444}.d-todo{background:#f59e0b}.d-conv{background:#38bdf8}.d-done{background:#10b981}.d-off{background:#64748b}
+.bar{height:8px;border-radius:4px;background:var(--grad);margin-top:4px}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat .card{margin:0;text-align:center}
+.stat b{display:block;font-size:26px}
+.list-btn{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.list-btn:last-child{border-bottom:0}
+/* sheet */
+#sheet-root{position:fixed;inset:0;z-index:50;display:none}
+#sheet-root.open{display:block}
+.backdrop{position:absolute;inset:0;background:rgba(2,6,23,.62)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#172036;border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:6px 16px calc(18px + var(--sa-b));animation:up .2s ease-out;max-width:720px;margin:0 auto}
+.sheet h3{margin:8px 0 2px;font-size:18px}
+.grab{width:40px;height:5px;border-radius:3px;background:#475569;margin:4px auto 6px}
+.sheet-actions{display:flex;gap:8px;align-items:center;margin-top:18px;flex-wrap:wrap}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+/* lock */
+.lock{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--sa-t) + 24px) 22px calc(var(--sa-b) + 24px);max-width:440px;margin:0 auto}
+.logo{width:72px;height:72px;border-radius:20px;background:var(--grad);display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 12px 30px rgba(239,68,68,.3);color:#fff}
+.lock h2{text-align:center;margin:0 0 4px;font-size:24px}
+.lock p.c{text-align:center;margin:0 0 18px}
+.note{font-size:13px;color:#cbd5e1;background:rgba(30,41,59,.6);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+/* toast & veil */
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--sa-b));transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;z-index:80;background:#0b1222;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.err{border-color:rgba(239,68,68,.6);color:#fecaca}
+body.veil #app,body.veil #sheet-root{filter:blur(18px)}
+.spin{width:22px;height:22px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet-root"></div>
+<div id="toast"></div>
+<input type="file" id="file-in" accept=".json,application/json" hidden>
+<script>
+(function () {
+'use strict';
+var APP = 'suivi-bloc', VERSION = '1.0', ITER = 600000;
+
+/* ====================== utilitaires ====================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => iso(new Date());
+const pISO = s => { const a = s.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function addDelay(s, n, u) {
+  const d = pISO(s); n = Number(n) || 0;
+  if (u === 'j') d.setDate(d.getDate() + n);
+  else if (u === 'sem') d.setDate(d.getDate() + 7 * n);
+  else { const m = u === 'ans' ? 12 * n : n, day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + m); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  return iso(d);
+}
+const fmt = s => { if (!s) return '—'; const d = pISO(s); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+const diffDays = (a, b) => Math.round((pISO(b) - pISO(a)) / 86400000);
+function rel(s) {
+  let n = diffDays(today(), s);
+  if (n === 0) return "aujourd'hui"; if (n === 1) return 'demain'; if (n === -1) return 'hier';
+  const t = Math.abs(n) < 60 ? Math.abs(n) + ' j' : Math.abs(n) < 730 ? Math.round(Math.abs(n) / 30.44) + ' mois' : (Math.abs(n) / 365.25).toFixed(1).replace('.', ',') + ' ans';
+  return n > 0 ? 'dans ' + t : 'il y a ' + t;
+}
+function age(ddn, at) {
+  if (!ddn) return null; const a = pISO(ddn), b = pISO(at || today());
+  let y = b.getFullYear() - a.getFullYear();
+  if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) y--;
+  return y;
+}
+const stepLabel = (n, u) => { n = Number(n); return u === 'ans' ? n + (n > 1 ? ' ans' : ' an') : u === 'mois' ? n + ' mois' : u === 'sem' ? n + ' sem.' : n + ' j'; };
+
+const I = {
+  todo: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M8 16v-5M13 16V8M18 16v-9"/>',
+  gear: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  chev: '<path d="M9 18l6-6-6-6"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+};
+const ic = (n, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+
+/* ====================== référentiels ====================== */
+const CATS = {
+  anev: { label: 'Anévrisme', anev: true,
+    locs: ['ACoA', 'ACA / péricalleuse', 'ACM M1', 'Bifurcation ACM', 'Carotide ophtalmique', 'Carotide – com. post.', 'Carotide – choroïdienne ant.', 'Bifurcation carotidienne', 'Carotide caverneuse', 'Sommet basilaire', 'Tronc basilaire', 'V4 / PICA', 'ACS', 'ACP'],
+    gestes: ['Coiling simple', 'Coiling assisté ballon', 'Coiling assisté stent', 'WEB / intrasacculaire', 'Flow diverter', 'Flow diverter + coils', 'Occlusion du porteur'],
+    resultat: ['Raymond-Roy I', 'Raymond-Roy II', 'Raymond-Roy IIIa', 'Raymond-Roy IIIb', 'OKM A', 'OKM B', 'OKM C', 'OKM D'],
+    suivi: ['Raymond-Roy I', 'Raymond-Roy II', 'Raymond-Roy IIIa', 'Raymond-Roy IIIb', 'OKM A', 'OKM B', 'OKM C', 'OKM D', 'Stable', 'Recanalisation – retraitement à discuter'] },
+  mav: { label: 'MAV', locs: ['Frontale', 'Pariétale', 'Temporale', 'Occipitale', 'Profonde', 'Cérébelleuse', 'Tronc cérébral'],
+    gestes: ['Onyx', 'PHIL / Squid', 'Colle (NBCA)', 'Pré-chirurgicale', 'Pré-radiochirurgie', 'À visée curative', 'Voie veineuse'],
+    resultat: ['Exclusion complète', 'Exclusion partielle > 50 %', 'Exclusion partielle < 50 %'],
+    suivi: ['Exclusion complète', 'Reliquat stable', 'Reliquat évolutif', 'Hémorragie', 'Opérée / radiochirurgie'] },
+  favd: { label: 'Fistule durale', locs: ['Sinus transverse / sigmoïde', 'Sinus caverneux', 'Tente', 'Sinus sagittal sup.', 'Fosse antérieure', 'Foramen magnum', 'Spinale'],
+    gestes: ['Voie artérielle (Onyx/PHIL)', 'Voie veineuse', 'Colle', 'Combinée'],
+    resultat: ['Occlusion complète', 'Occlusion partielle', 'Échec'],
+    suivi: ['Guérison', 'Fistule résiduelle', 'Récidive'] },
+  thrombectomie: { label: 'Thrombectomie', locs: ['ACI terminale', 'M1', 'M2', 'M3', 'ACA', 'Tandem', 'Basilaire', 'Vertébrale', 'ACP'],
+    gestes: ['Stent retriever', 'Aspiration (ADAPT)', 'Combinée', 'Stenting intracrânien de sauvetage', 'Stenting carotidien (tandem)', 'Angioplastie'],
+    resultat: ['eTICI 0', 'eTICI 1', 'eTICI 2a', 'eTICI 2b50', 'eTICI 2b67', 'eTICI 2c', 'eTICI 3'],
+    suivi: ['Bonne évolution', 'Séquelles', "Récidive d'AVC", 'Décès'] },
+  tumeur: { label: 'Tumeur', locs: ['Méningiome', 'Paragangliome', 'Hémangioblastome', 'Juvénile nasopharyngé', 'Métastase', 'Rachis'],
+    gestes: ['Embolisation particules', 'Onyx / PHIL', 'Colle', 'Ponction directe', 'Pré-opératoire'],
+    resultat: ['Dévascularisation complète', 'Subtotale', 'Partielle'],
+    suivi: ['Stable', 'Réduction', 'Progression', 'Opéré'] },
+  stenose: { label: 'Sténose / stent', locs: ['Carotide cervicale', 'Intracrânienne', 'Vertébrale', 'Sinus veineux'],
+    gestes: ['Stenting carotidien', 'Angioplastie intracrânienne', 'Stenting intracrânien', 'Stenting vertébral', 'Stenting veineux'],
+    resultat: ['Sténose résiduelle < 30 %', 'Sténose résiduelle ≥ 30 %'],
+    suivi: ['Perméable', 'Resténose < 50 %', 'Resténose ≥ 50 %', 'Occlusion'] },
+  rachis: { label: 'Rachis', locs: ['Cervical', 'Thoracique', 'Lombaire', 'Sacrum'],
+    gestes: ['Vertébroplastie', 'Cyphoplastie', 'Infiltration', 'Biopsie'], resultat: [],
+    suivi: ['Bonne évolution', 'Douleur persistante', 'Nouvelle fracture'] },
+  autre: { label: 'Autre', locs: [], gestes: [], resultat: [], suivi: ['Stable', 'Amélioration', 'Aggravation'] }
+};
+const MODS = ['ARM', 'IRM', 'Angiographie', 'Angio-TDM', 'TDM', 'Écho-Doppler', 'Consultation', 'Téléconsultation', 'Autre'];
+const UNITS = [['j', 'jours'], ['sem', 'semaines'], ['mois', 'mois'], ['ans', 'ans']];
+const COTES = ['Gauche', 'Droite', 'Médian', 'Bilatéral'];
+const CLOSE_MOTIFS = ['Fin du protocole', 'Perdu de vue', 'Décès', 'Suivi ailleurs', 'Autre'];
+const STATUS = { a_convoquer: 'À convoquer', convoque: 'Convoqué', fait: 'Fait', annule: 'Annulé' };
+
+const defaultProtocols = () => [
+  { id: 'pr-anev', nom: 'Anévrisme – coils / WEB / stent', cat: 'anev', steps: [{ n: 6, u: 'mois', mod: 'ARM' }, { n: 1, u: 'ans', mod: 'ARM' }, { n: 2, u: 'ans', mod: 'ARM' }, { n: 5, u: 'ans', mod: 'ARM' }] },
+  { id: 'pr-fd', nom: 'Anévrisme – flow diverter', cat: 'anev', steps: [{ n: 6, u: 'mois', mod: 'Angiographie' }, { n: 1, u: 'ans', mod: 'ARM' }, { n: 2, u: 'ans', mod: 'ARM' }, { n: 5, u: 'ans', mod: 'ARM' }] },
+  { id: 'pr-mav', nom: 'MAV embolisée', cat: 'mav', steps: [{ n: 3, u: 'mois', mod: 'IRM' }, { n: 1, u: 'ans', mod: 'Angiographie' }] },
+  { id: 'pr-favd', nom: 'Fistule durale', cat: 'favd', steps: [{ n: 3, u: 'mois', mod: 'ARM' }, { n: 1, u: 'ans', mod: 'Angiographie' }] },
+  { id: 'pr-tb', nom: 'Thrombectomie – mRS J90', cat: 'thrombectomie', steps: [{ n: 3, u: 'mois', mod: 'Consultation' }] },
+  { id: 'pr-tum', nom: 'Tumeur', cat: 'tumeur', steps: [{ n: 3, u: 'mois', mod: 'IRM' }, { n: 1, u: 'ans', mod: 'IRM' }] },
+  { id: 'pr-sten', nom: 'Stenting', cat: 'stenose', steps: [{ n: 1, u: 'mois', mod: 'Consultation' }, { n: 6, u: 'mois', mod: 'Angio-TDM' }, { n: 1, u: 'ans', mod: 'Angio-TDM' }] }
+];
+const defaultSettings = () => ({ horizonJ: 60, lockMin: 5, icsLeadJ: 42, icsId: 'ipp', backupDays: 14 });
+const newState = () => ({ v: 1, patients: [], procedures: [], protocols: defaultProtocols(), settings: defaultSettings(), meta: { created: new Date().toISOString(), lastBackup: null } });
+function migrate(s) {
+  s.v = s.v || 1; s.patients = s.patients || []; s.procedures = s.procedures || [];
+  s.protocols = s.protocols || defaultProtocols(); s.settings = Object.assign(defaultSettings(), s.settings || {});
+  s.meta = s.meta || {}; s.procedures.forEach(p => { p.followups = p.followups || []; p.journal = p.journal || []; p.gestes = p.gestes || []; p.compl = p.compl || { has: false, txt: '' }; });
+  return s;
+}
+
+/* ====================== chiffrement ====================== */
+const TE = new TextEncoder(), TD = new TextDecoder();
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function deriveKey(pw, kdf) {
+  const base = await crypto.subtle.importKey('raw', TE.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(kdf.salt), iterations: kdf.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encStr(key, str) { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, TE.encode(str)); return { iv: b64(iv), ct: b64(ct) }; }
+async function decObj(key, env) { const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.ct)); return JSON.parse(TD.decode(pt)); }
+const newKdf = () => ({ salt: b64(crypto.getRandomValues(new Uint8Array(16))), iter: ITER });
+
+/* ====================== stockage local ====================== */
+const Store = {
+  db: null, mode: 'idb', mem: {},
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => { const r = indexedDB.open(APP, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    } catch (e) {
+      try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); this.mode = 'ls'; } catch (e2) { this.mode = 'mem'; }
+    }
+  },
+  tx(m, fn) { return new Promise((res, rej) => { const t = this.db.transaction('kv', m); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  async get(k) { if (this.mode === 'idb') return this.tx('readonly', s => s.get(k)); if (this.mode === 'ls') { const v = localStorage.getItem(APP + ':' + k); return v ? JSON.parse(v) : undefined; } return this.mem[k]; },
+  async set(k, v) { if (this.mode === 'idb') return this.tx('readwrite', s => s.put(v, k)); if (this.mode === 'ls') return localStorage.setItem(APP + ':' + k, JSON.stringify(v)); this.mem[k] = v; },
+  async del(k) { if (this.mode === 'idb') return this.tx('readwrite', s => s.delete(k)); if (this.mode === 'ls') return localStorage.removeItem(APP + ':' + k); delete this.mem[k]; }
+};
+
+/* ====================== session ====================== */
+let S = null, KEY = null, KDF = null, SH = null;
+let route = { name: 'todo' }; const stack = [];
+const ui = { q: '', cat: '', statYear: 'all', form: null, restoreEnv: null, restoreFromSetup: false };
+let saveChain = Promise.resolve();
+function save() {
+  if (!KEY || !S) return saveChain;
+  S.meta.updated = new Date().toISOString();
+  const snap = JSON.stringify(S), key = KEY, kdf = KDF;
+  saveChain = saveChain.then(async () => { const e = await encStr(key, snap); await Store.set('vault', { app: APP, v: 1, kdf, iv: e.iv, ct: e.ct }); })
+    .catch(e => { console.error(e); toast("Erreur d'enregistrement : " + e.message, true); });
+  return saveChain;
+}
+const patById = id => S.patients.find(p => p.id === id);
+const procById = id => S.procedures.find(p => p.id === id);
+const procsOf = pid => S.procedures.filter(p => p.patientId === pid).sort((a, b) => b.date.localeCompare(a.date));
+const nameOf = p => p ? ((p.nom || '').toUpperCase() + ' ' + (p.prenom || '')).trim() || 'Sans nom' : '?';
+const initials = p => p ? ((p.prenom || '').charAt(0) + (p.nom || '').charAt(0)).toUpperCase() : '';
+const catOf = p => CATS[p.cat] || CATS.autre;
+function procSummary(p, withDate) {
+  const g = (p.gestes && p.gestes[0]) || p.gesteLibre || '';
+  return [catOf(p).label + (p.loc ? ' ' + p.loc : ''), g, withDate === false ? '' : fmt(p.date)].filter(Boolean).join(' · ');
+}
+function fuState(f) {
+  const t = today();
+  if (f.status === 'fait') return ['p-done', 'd-done', 'Fait ' + fmt(f.done)];
+  if (f.status === 'annule') return ['p-off', 'd-off', 'Annulé'];
+  if (f.status === 'convoque') { if (f.rdv && f.rdv < t) return ['p-late', 'd-late', 'RDV passé ' + fmt(f.rdv)]; return ['p-conv', 'd-conv', f.rdv ? 'RDV ' + fmt(f.rdv) : 'Convoqué']; }
+  if (f.due < t) return ['p-late', 'd-late', 'Retard · ' + fmt(f.due)];
+  return ['p-todo', 'd-todo', fmt(f.due)];
+}
+const pendingFu = p => (p.followups || []).filter(f => f.status === 'a_convoquer' || f.status === 'convoque').sort((a, b) => (a.rdv || a.due).localeCompare(b.rdv || b.due));
+
+/* ====================== composants ====================== */
+function seg(name, opts, val) { return `<div class="seg" data-name="${name}">${opts.map(o => `<button type="button" data-act="segPick" data-val="${esc(o[0])}" class="${o[0] === val ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div>`; }
+const segVal = name => { const b = $(`.seg[data-name="${name}"] .on`); return b ? b.dataset.val : ''; };
+function chips(name, opts, sel, multi) {
+  sel = sel || [];
+  return `<div class="chips" data-name="${name}"${multi ? ' data-multi="1"' : ''}>${opts.map(o => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<button type="button" class="chip${sel.includes(v) ? ' on' : ''}" data-act="chip" data-val="${esc(v)}">${esc(l)}</button>`; }).join('')}</div>`;
+}
+const chipVals = name => $$(`.chips[data-name="${name}"] .chip.on`).map(b => b.dataset.val);
+function syncWhen() { $$('[data-when]').forEach(el => { const p = el.dataset.when.split(':'); el.hidden = !p[1].split('|').includes(segVal(p[0])); }); }
+
+let toastT;
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, 2600); }
+function openSheet(html) { const r = $('#sheet-root'); r.innerHTML = `<div class="backdrop" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`; r.classList.add('open'); syncWhen(); }
+function closeSheet() { const r = $('#sheet-root'); r.classList.remove('open'); r.innerHTML = ''; SH = null; }
+
+/* ====================== verrouillage ====================== */
+async function renderLock(msg) {
+  document.body.classList.remove('veil');
+  const vault = await Store.get('vault');
+  const memWarn = Store.mode === 'mem' ? '<div class="note" style="border-color:rgba(239,68,68,.5)">⚠️ Stockage indisponible dans ce contexte : rien ne sera conservé. Ouvre l\'appli depuis son adresse https, installée sur l\'écran d\'accueil.</div>' : '';
+  const cryptoWarn = (window.crypto && crypto.subtle) ? '' : '<div class="note" style="border-color:rgba(239,68,68,.5)">⚠️ Chiffrement indisponible : l\'appli doit être ouverte via une adresse https.</div>';
+  const head = `<div class="logo">${ic('todo', 34)}</div><h2>Suivi <span class="grad">Bloc</span></h2>`;
+  let h;
+  if (vault) {
+    h = `${head}<p class="c muted">Données chiffrées sur ce téléphone</p>
+      <form id="unlockForm" autocomplete="off"><input type="password" id="pw" placeholder="Mot de passe" autocomplete="current-password" enterkeyhint="go">
+      <button class="btn pri block" type="submit" id="unlockBtn" style="margin-top:12px">Déverrouiller</button></form>
+      <p class="muted small" id="lockMsg" style="text-align:center;min-height:20px">${msg ? esc(msg) : ''}</p>`;
+  } else {
+    h = `${head}<p class="c muted">Premier lancement : choisis un mot de passe</p>
+      <form id="setupForm" autocomplete="off">
+      <input type="password" id="pw1" placeholder="Mot de passe (8 caractères min.)" autocomplete="new-password">
+      <input type="password" id="pw2" placeholder="Confirmer" autocomplete="new-password" style="margin-top:10px">
+      <label class="chk"><input type="checkbox" id="pwAck"> <span class="small">J'ai compris : sans ce mot de passe, les données sont <b>irrécupérables</b> (aucune réinitialisation possible).</span></label>
+      <button class="btn pri block" type="submit" style="margin-top:14px">Créer mon espace chiffré</button></form>
+      <button class="btn block" data-act="restorePick" data-setup="1">Restaurer une sauvegarde</button>
+      <div class="note">Les fiches restent <b>uniquement sur ce téléphone</b>, chiffrées (AES-256). Rien n'est envoyé sur internet. Pense à faire des sauvegardes régulières (Réglages).</div>`;
+  }
+  $('#app').innerHTML = `<div class="lock">${h}${memWarn}${cryptoWarn}</div>`;
+  const pw = $('#pw') || $('#pw1'); if (pw) setTimeout(() => pw.focus(), 50);
+}
+async function busy(btn, fn) { const old = btn ? btn.innerHTML : ''; if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; } try { return await fn(); } finally { if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = old; } } }
+async function doUnlock() {
+  const pw = $('#pw').value; if (!pw) return;
+  await busy($('#unlockBtn'), async () => {
+    const vault = await Store.get('vault');
+    try { const k = await deriveKey(pw, vault.kdf); const data = await decObj(k, vault); KEY = k; KDF = vault.kdf; S = migrate(data); enterApp(); }
+    catch (e) { $('#lockMsg').textContent = 'Mot de passe incorrect'; $('#pw').value = ''; $('#pw').focus(); }
+  });
+}
+async function doSetup() {
+  const a = $('#pw1').value, b = $('#pw2').value;
+  if (a.length < 8) return toast('8 caractères minimum', true);
+  if (a !== b) return toast('Les deux mots de passe diffèrent', true);
+  if (!$('#pwAck').checked) return toast('Coche la case de confirmation', true);
+  await busy($('#setupForm button[type=submit]'), async () => {
+    KDF = newKdf(); KEY = await deriveKey(a, KDF); S = newState(); await save();
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+    enterApp(); toast('Espace créé');
+  });
+}
+async function lock() { await saveChain; KEY = null; S = null; closeSheet(); stack.length = 0; route = { name: 'todo' }; renderLock(); }
+
+/* auto-verrouillage */
+let lastAct = Date.now(), hiddenAt = 0;
+['touchstart', 'keydown', 'click', 'scroll'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => { if (S && Date.now() - lastAct > S.settings.lockMin * 60000) lock(); }, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); if (S) document.body.classList.add('veil'); }
+  else { document.body.classList.remove('veil'); if (S && hiddenAt && Date.now() - hiddenAt > Math.min(2, S.settings.lockMin) * 60000) lock(); }
+});
+window.addEventListener('pagehide', () => { if (S) document.body.classList.add('veil'); });
+
+/* ====================== coquille ====================== */
+function enterApp() {
+  $('#app').innerHTML = `
+  <header class="top"><button class="ibtn" id="backBtn" data-act="back" aria-label="Retour">${ic('back')}</button><h1 id="title"></h1><button class="ibtn" data-act="lock" aria-label="Verrouiller">${ic('lock', 18)}</button></header>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-act="tab" data-tab="todo">${ic('todo', 22)}<span>À convoquer</span><span class="badge" id="badge" hidden></span></button>
+    <button data-act="tab" data-tab="patients">${ic('users', 22)}<span>Patients</span></button>
+    <button data-act="newCase" aria-label="Nouveau cas"><span class="fab">${ic('plus', 26)}</span></button>
+    <button data-act="tab" data-tab="stats">${ic('chart', 22)}<span>Activité</span></button>
+    <button data-act="tab" data-tab="settings">${ic('gear', 22)}<span>Réglages</span></button>
+  </nav>`;
+  stack.length = 0; route = { name: 'todo' }; lastAct = Date.now(); render();
+}
+const rootTab = () => ({ todo: 'todo', patients: 'patients', patient: 'patients', proc: 'patients', form: 'patients', stats: 'stats', settings: 'settings' }[route.name]);
+function go(r) { stack.push(route); route = r; render(); window.scrollTo(0, 0); }
+function back() { route = stack.pop() || { name: 'todo' }; render(); }
+function render() {
+  if (!S) return;
+  let html = '', title = '';
+  if (route.name === 'todo') { title = 'À convoquer'; html = viewTodo(); }
+  else if (route.name === 'patients') { title = 'Patients'; html = viewPatients(); }
+  else if (route.name === 'patient') { const p = patById(route.id); if (!p) { route = { name: 'patients' }; return render(); } title = nameOf(p); html = viewPatient(p); }
+  else if (route.name === 'proc') { const p = procById(route.id); if (!p) { route = { name: 'patients' }; return render(); } title = catOf(p).label; html = viewProc(p); }
+  else if (route.name === 'form') { title = route.id ? 'Modifier la procédure' : 'Nouveau cas'; html = viewForm(); }
+  else if (route.name === 'stats') { title = 'Activité'; html = viewStats(); }
+  else if (route.name === 'settings') { title = 'Réglages'; html = viewSettings(); }
+  $('#title').textContent = title;
+  $('#backBtn').style.visibility = stack.length ? 'visible' : 'hidden';
+  $('#view').innerHTML = html;
+  $$('nav.tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === rootTab()));
+  updateBadge(); syncWhen();
+  if (route.name === 'patients') renderPatientList();
+  if (route.name === 'form') formMount();
+}
+
+/* ====================== À convoquer ====================== */
+function buckets() {
+  const t = today(), hz = addDelay(t, S.settings.horizonJ, 'j');
+  const b = { late: [], tocall: [], toFill: [], called: [], later: 0 };
+  S.procedures.forEach(p => {
+    if (p.statut === 'clos') return; const pat = patById(p.patientId);
+    p.followups.forEach(f => {
+      const x = { f, p, pat };
+      if (f.status === 'a_convoquer') { if (f.due < t) b.late.push(x); else if (f.due <= hz) b.tocall.push(x); else b.later++; }
+      else if (f.status === 'convoque') { if (f.rdv && f.rdv < t) b.toFill.push(x); else b.called.push(x); }
+    });
+  });
+  const by = k => (a, c) => (a.f[k] || a.f.due).localeCompare(c.f[k] || c.f.due);
+  b.late.sort(by('due')); b.tocall.sort(by('due')); b.toFill.sort(by('rdv')); b.called.sort(by('rdv'));
+  return b;
+}
+function updateBadge() { const el = $('#badge'); if (!el) return; const b = buckets(); const n = b.late.length + b.toFill.length + b.tocall.filter(x => diffDays(today(), x.f.due) <= 30).length; el.hidden = !n; el.textContent = n; }
+function fuCard(x, kind) {
+  const { f, p, pat } = x, st = fuState(f);
+  let acts = '';
+  if (kind === 'call') acts = `<button class="btn sm" data-act="fuQuick" data-pre="convoque" data-p="${p.id}" data-f="${f.id}">Convoqué</button><button class="btn sm" data-act="fuQuick" data-pre="fait" data-p="${p.id}" data-f="${f.id}">Déjà fait</button>`;
+  else acts = `<button class="btn sm pri" data-act="fuQuick" data-pre="fait" data-p="${p.id}" data-f="${f.id}">Saisir le résultat</button><button class="btn sm" data-act="fuQuick" data-pre="convoque" data-p="${p.id}" data-f="${f.id}">Modifier le RDV</button>`;
+  const a = pat && pat.ddn ? ' · ' + age(pat.ddn) + ' ans' : '';
+  return `<div class="card tap" data-act="openProc" data-id="${p.id}">
+    <div class="row"><div class="who"><b>${esc(nameOf(pat))}</b><span class="muted small">${a}</span></div><span class="pill ${st[0]}">${esc(st[2])}</span></div>
+    <div class="sub"><b>${esc(f.label)}</b> · ${esc(f.mod)}${f.status === 'a_convoquer' ? ' · échéance ' + rel(f.due) : ''}</div>
+    <div class="muted small">${esc(procSummary(p))}${pat && pat.ipp ? ' · IPP ' + esc(pat.ipp) : ''}</div>
+    ${pat && pat.tel ? `<div class="small" style="margin-top:4px"><a href="tel:${esc(pat.tel.replace(/[^+\d]/g, ''))}" style="color:#7dd3fc;text-decoration:none">${ic('phone', 13)} ${esc(pat.tel)}</a></div>` : ''}
+    <div class="acts">${acts}</div></div>`;
+}
+function viewTodo() {
+  const b = buckets(); let h = '';
+  const lb = S.meta.lastBackup, bd = lb ? diffDays(lb, today()) : null;
+  if (S.procedures.length && (lb == null || bd > S.settings.backupDays))
+    h += `<div class="card warn tap" data-act="backup"><div class="row"><div><b>Sauvegarde ${lb ? 'à refaire' : 'jamais faite'}</b><div class="small muted">${lb ? 'Dernière : ' + rel(lb) : 'Si le téléphone est perdu ou réinitialisé, tout est perdu.'}</div></div><span class="btn sm pri">Sauvegarder</span></div></div>`;
+  if (!S.procedures.length) return h + `<div class="card" style="text-align:center;padding:26px 16px"><div class="logo" style="width:56px;height:56px">${ic('plus', 28)}</div><b>Aucun cas pour l'instant</b><p class="muted small">Ajoute ton premier patient avec le bouton <b>+</b>.<br>Les contrôles à organiser apparaîtront ici.</p><button class="btn pri" data-act="newCase">Nouveau cas</button></div>`;
+  const sec = (t, arr, kind, cls) => arr.length ? `<div class="sec-t"><span>${t}</span><span class="pill ${cls}">${arr.length}</span></div>` + arr.map(x => fuCard(x, kind)).join('') : '';
+  h += sec('En retard – à convoquer', b.late, 'call', 'p-late');
+  h += sec('RDV passé – résultat à saisir', b.toFill, 'fill', 'p-late');
+  h += sec(`À convoquer (${S.settings.horizonJ} prochains jours)`, b.tocall, 'call', 'p-todo');
+  h += sec('Convoqués – en attente', b.called, 'fill', 'p-conv');
+  if (!b.late.length && !b.toFill.length && !b.tocall.length && !b.called.length) h += `<div class="empty">✓ Rien à organiser dans les ${S.settings.horizonJ} prochains jours.</div>`;
+  if (b.later) h += `<p class="muted small" style="text-align:center;margin-top:16px">${b.later} contrôle${b.later > 1 ? 's' : ''} programmé${b.later > 1 ? 's' : ''} plus tard.</p>`;
+  return h;
+}
+
+/* ====================== patients ====================== */
+function viewPatients() {
+  const used = Object.keys(CATS).filter(k => S.procedures.some(p => p.cat === k));
+  return `<input id="q" type="search" placeholder="Nom, IPP, localisation, geste…" value="${esc(ui.q)}" autocomplete="off">
+  ${used.length > 1 ? `<div style="margin-top:10px">${chips('flt-cat', [['', 'Tous']].concat(used.map(k => [k, CATS[k].label])), [ui.cat], false)}</div>` : ''}
+  <div id="plist" style="margin-top:12px"></div>`;
+}
+function renderPatientList() {
+  const el = $('#plist'); if (!el) return;
+  const q = norm(ui.q).trim();
+  let list = S.patients.map(pt => { const ps = procsOf(pt.id); return { pt, ps, last: ps[0] ? ps[0].date : '' }; });
+  if (ui.cat) list = list.filter(x => x.ps.some(p => p.cat === ui.cat));
+  if (q) list = list.filter(x => norm([x.pt.nom, x.pt.prenom, x.pt.ipp, x.pt.notes].concat(x.ps.map(p => [p.loc, catOf(p).label, p.gestes.join(' '), p.gesteLibre, p.materiel].join(' '))).join(' ')).includes(q));
+  list.sort((a, b) => b.last.localeCompare(a.last));
+  if (!list.length) { el.innerHTML = `<div class="empty">${S.patients.length ? 'Aucun résultat' : 'Aucun patient'}</div>`; return; }
+  el.innerHTML = `<p class="muted tiny" style="margin:0 4px 8px">${list.length} patient${list.length > 1 ? 's' : ''}</p>` + list.map(x => {
+    const nx = x.ps.filter(p => p.statut !== 'clos').map(p => pendingFu(p)[0]).filter(Boolean).sort((a, b) => (a.rdv || a.due).localeCompare(b.rdv || b.due))[0];
+    const st = nx ? fuState(nx) : null;
+    return `<div class="card tap" data-act="openPatient" data-id="${x.pt.id}">
+      <div class="row"><div class="who"><b>${esc(nameOf(x.pt))}</b> <span class="muted small">${x.pt.ddn ? age(x.pt.ddn) + ' ans' : ''}${x.pt.ipp ? ' · IPP ' + esc(x.pt.ipp) : ''}</span></div>${ic('chev', 16)}</div>
+      <div>${x.ps.slice(0, 3).map(p => `<span class="tag">${esc(catOf(p).label)}${p.loc ? ' ' + esc(p.loc) : ''} · ${fmt(p.date)}</span>`).join('')}${x.ps.length > 3 ? `<span class="tag">+${x.ps.length - 3}</span>` : ''}</div>
+      <div class="small" style="margin-top:6px">${nx ? `<span class="pill ${st[0]}">${esc(nx.label)} · ${esc(st[2])}</span>` : '<span class="muted">Aucun contrôle en attente</span>'}</div></div>`;
+  }).join('');
+}
+function viewPatient(pt) {
+  const ps = procsOf(pt.id);
+  let h = `<div class="card"><div class="row"><div><b style="font-size:18px">${esc(nameOf(pt))}</b><div class="muted small">${[pt.sexe, pt.ddn ? 'né(e) le ' + fmt(pt.ddn) + ' (' + age(pt.ddn) + ' ans)' : ''].filter(Boolean).join(' · ')}</div></div><button class="btn sm" data-act="editPatient" data-id="${pt.id}">Modifier</button></div>
+    <dl class="kv">${pt.ipp ? `<dt>IPP</dt><dd>${esc(pt.ipp)}</dd>` : ''}${pt.tel ? `<dt>Contact</dt><dd><a href="tel:${esc(pt.tel.replace(/[^+\d]/g, ''))}" style="color:#7dd3fc">${esc(pt.tel)}</a></dd>` : ''}${pt.notes ? `<dt>Notes</dt><dd>${esc(pt.notes)}</dd>` : ''}</dl></div>
+    <div class="sec-t"><span>Procédures (${ps.length})</span></div>`;
+  h += ps.map(p => {
+    const pend = pendingFu(p), done = p.followups.filter(f => f.status === 'fait').length;
+    return `<div class="card tap" data-act="openProc" data-id="${p.id}">
+      <div class="row"><b>${esc(catOf(p).label)}${p.loc ? ' – ' + esc(p.loc) : ''}</b><span class="muted small">${fmt(p.date)}</span></div>
+      <div>${p.gestes.map(g => `<span class="tag">${esc(g)}</span>`).join('')}${p.resultat ? `<span class="tag hot">${esc(p.resultat)}</span>` : ''}${p.rompu ? '<span class="tag">Rompu</span>' : ''}</div>
+      <div class="small muted" style="margin-top:6px">${p.statut === 'clos' ? 'Suivi clos' + (p.cloture ? ' – ' + esc(p.cloture.motif) : '') : `${done} contrôle${done > 1 ? 's' : ''} fait${done > 1 ? 's' : ''}${pend[0] ? ' · prochain : ' + esc(pend[0].label) + ' (' + fuState(pend[0])[2] + ')' : ''}`}</div></div>`;
+  }).join('');
+  h += `<button class="btn pri block" data-act="newCaseFor" data-id="${pt.id}">${ic('plus', 18)} Nouvelle procédure pour ce patient</button>`;
+  return h;
+}
+
+/* ====================== procédure ====================== */
+function viewProc(p) {
+  const pt = patById(p.patientId), c = catOf(p);
+  let h = `<div class="card tap" data-act="openPatient" data-id="${pt.id}"><div class="row"><div><b>${esc(nameOf(pt))}</b> <span class="muted small">${pt.ddn ? age(pt.ddn, p.date) + ' ans lors du geste' : ''}${pt.ipp ? ' · IPP ' + esc(pt.ipp) : ''}</span></div>${ic('chev', 16)}</div></div>
+  <div class="card"><div class="row"><div><b style="font-size:17px">${esc(c.label)}${p.loc ? ' – ' + esc(p.loc) : ''}</b>${p.cote ? ` <span class="muted small">(${esc(p.cote)})</span>` : ''}<div class="muted small">${fmt(p.date)} · ${rel(p.date)}</div></div><button class="btn sm" data-act="editProc" data-id="${p.id}">Modifier</button></div>
+  <div style="margin-top:6px">${p.gestes.map(g => `<span class="tag">${esc(g)}</span>`).join('')}${p.gesteLibre ? `<span class="tag">${esc(p.gesteLibre)}</span>` : ''}${p.resultat ? `<span class="tag hot">${esc(p.resultat)}</span>` : ''}</div>
+  <dl class="kv">${c.anev && p.rompu != null ? `<dt>Présentation</dt><dd>${p.rompu ? 'Rompu' : 'Non rompu'}</dd>` : ''}${p.taille ? `<dt>Taille</dt><dd>${esc(p.taille)} mm</dd>` : ''}${p.materiel ? `<dt>Matériel</dt><dd>${esc(p.materiel)}</dd>` : ''}<dt>Complication</dt><dd>${p.compl.has ? '<span style="color:#fca5a5">Oui</span>' + (p.compl.txt ? ' – ' + esc(p.compl.txt) : '') : 'Aucune'}</dd>${p.notes ? `<dt>Notes</dt><dd>${esc(p.notes)}</dd>` : ''}</dl></div>`;
+  if (p.statut === 'clos') h += `<div class="card warn"><div class="row"><div><b>Suivi clos</b><div class="small muted">${esc(p.cloture ? p.cloture.motif + ' · ' + fmt(p.cloture.date) : '')}${p.cloture && p.cloture.note ? ' – ' + esc(p.cloture.note) : ''}</div></div><button class="btn sm" data-act="procReopen">Réactiver</button></div></div>`;
+  const fus = p.followups.slice().sort((a, b) => (a.done || a.rdv || a.due).localeCompare(b.done || b.rdv || b.due));
+  h += `<div class="sec-t"><span>Contrôles</span><span>${fus.filter(f => f.status === 'fait').length}/${fus.filter(f => f.status !== 'annule').length}</span></div><div class="card tl">`;
+  h += fus.length ? fus.map(f => { const st = fuState(f); return `<div class="tl-item" data-act="openFu" data-p="${p.id}" data-f="${f.id}"><span class="dot ${st[1]}"></span><div style="flex:1;min-width:0"><div class="row"><b>${esc(f.label)}</b><span class="pill ${st[0]}">${esc(st[2])}</span></div><div class="muted small">${esc(f.mod)}${f.status !== 'fait' ? ' · échéance ' + fmt(f.due) : ''}${f.res ? ' · <span style="color:#e2e8f0">' + esc(f.res) + '</span>' : ''}${f.mrs != null && f.mrs !== '' ? ' · mRS ' + esc(f.mrs) : ''}</div>${f.note ? `<div class="small" style="margin-top:2px;white-space:pre-wrap">${esc(f.note)}</div>` : ''}</div></div>`; }).join('') : '<div class="muted small" style="padding:6px 0">Aucun contrôle programmé.</div>';
+  h += `<div class="acts"><button class="btn sm" data-act="fuNew">${ic('plus', 15)} Contrôle</button><button class="btn sm" data-act="applyProtoSheet">Appliquer un protocole</button></div></div>`;
+  const notes = p.journal.slice().sort((a, b) => b.date.localeCompare(a.date));
+  h += `<div class="sec-t"><span>Évolution</span></div><div class="card">${notes.length ? notes.map(n => `<div class="tl-item" data-act="openNote" data-n="${n.id}"><span class="dot d-conv"></span><div style="flex:1"><div class="muted small">${fmt(n.date)} · ${diffDays(p.date, n.date) >= 0 ? 'J' + diffDays(p.date, n.date) : ''}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div></div>`).join('') : '<div class="muted small" style="padding:6px 0">Aucune note d\'évolution.</div>'}
+    <div class="acts"><button class="btn sm" data-act="noteNew">${ic('plus', 15)} Note d'évolution</button></div></div>`;
+  h += `<div class="acts" style="margin-top:14px"><button class="btn sm" data-act="retreat">Retraitement / nouvelle procédure</button>${p.statut !== 'clos' ? '<button class="btn sm" data-act="procCloseSheet">Clore le suivi</button>' : ''}<span class="sp"></span><button class="btn sm danger" data-act="procDelete">Supprimer</button></div>`;
+  return h;
+}
+
+/* ---- feuille contrôle ---- */
+function openFu(pid, fid, pre) {
+  const p = procById(pid), c = catOf(p), isNew = !fid;
+  const f = isNew ? { id: uid(), label: 'Contrôle', mod: 'ARM', due: addDelay(today(), 6, 'mois'), status: 'a_convoquer' } : Object.assign({}, p.followups.find(x => x.id === fid));
+  if (pre) { f.status = pre; if (pre === 'fait' && !f.done) f.done = f.rdv && f.rdv <= today() ? f.rdv : today(); }
+  SH = { type: 'fu', pid, fid: f.id, isNew, prevStatus: isNew ? null : p.followups.find(x => x.id === fid).status };
+  const pt = patById(p.patientId);
+  openSheet(`<h3>${isNew ? 'Nouveau contrôle' : esc(f.label)}</h3><p class="muted small" style="margin:0">${esc(nameOf(pt))} — ${esc(procSummary(p))}</p>
+    <label class="f"><span>Libellé</span><input id="fu-label" value="${esc(f.label)}"></label>
+    <div class="grid2"><label class="f"><span>Modalité</span><select id="fu-mod">${MODS.map(m => `<option ${m === f.mod ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <label class="f"><span>Échéance</span><input type="date" id="fu-due" value="${f.due || ''}"></label></div>
+    <label class="f"><span>Statut</span>${seg('fu-status', Object.entries(STATUS), f.status)}</label>
+    <div data-when="fu-status:convoque"><label class="f"><span>Date du rendez-vous (facultatif)</span><input type="date" id="fu-rdv" value="${f.rdv || ''}"></label></div>
+    <div data-when="fu-status:fait">
+      <label class="f"><span>Réalisé le</span><input type="date" id="fu-done" value="${f.done || ''}"></label>
+      <label class="f"><span>Résultat</span>${chips('fu-res', c.suivi, f.res ? [f.res] : [], false)}</label>
+      <label class="f"><span>mRS</span>${chips('fu-mrs', ['0', '1', '2', '3', '4', '5', '6'], f.mrs != null && f.mrs !== '' ? [String(f.mrs)] : [], false)}</label>
+      <label class="chk"><input type="checkbox" id="fu-next"> Programmer un nouveau contrôle ensuite</label>
+    </div>
+    <label class="f"><span>Note</span><textarea id="fu-note" rows="3" placeholder="Résultat détaillé, conduite à tenir…">${esc(f.note || '')}</textarea></label>
+    <div class="sheet-actions">${isNew ? '' : '<button class="btn sm danger" data-act="fuDelete">Supprimer</button><button class="btn sm" data-act="fuIcs">' + ic('cal', 15) + ' Agenda</button>'}<span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="fuSave">Enregistrer</button></div>`);
+}
+async function fuSave() {
+  const p = procById(SH.pid), due = $('#fu-due').value, status = segVal('fu-status');
+  if (!due) return toast("Date d'échéance requise", true);
+  let f = p.followups.find(x => x.id === SH.fid);
+  if (!f) { f = { id: SH.fid }; p.followups.push(f); }
+  Object.assign(f, { label: $('#fu-label').value.trim() || 'Contrôle', mod: $('#fu-mod').value, due, status, rdv: $('#fu-rdv').value || '', note: $('#fu-note').value.trim() });
+  if (status === 'fait') { f.done = $('#fu-done').value || today(); f.res = chipVals('fu-res')[0] || ''; const m = chipVals('fu-mrs')[0]; f.mrs = m == null ? '' : m; }
+  else { f.done = ''; }
+  if (f.offset && due !== addDelay(p.date, f.offset.n, f.offset.u)) delete f.offset;
+  const next = status === 'fait' && $('#fu-next') && $('#fu-next').checked;
+  await save(); closeSheet(); render(); toast('Contrôle enregistré');
+  if (next) { const nid = uid(); p.followups.push({ id: nid, label: 'Contrôle complémentaire', mod: f.mod, due: addDelay(f.done, 1, 'ans'), status: 'a_convoquer' }); await save(); render(); openFu(p.id, nid); }
+}
+
+/* ---- notes ---- */
+function openNote(pid, nid) {
+  const p = procById(pid), n = nid ? p.journal.find(x => x.id === nid) : { id: uid(), date: today(), text: '' };
+  SH = { type: 'note', pid, nid: n.id, isNew: !nid };
+  openSheet(`<h3>${nid ? 'Note d\'évolution' : 'Nouvelle note'}</h3>
+    <label class="f"><span>Date</span><input type="date" id="n-date" value="${n.date}"></label>
+    <label class="f"><span>Évolution</span><textarea id="n-text" rows="5" placeholder="Clinique, imagerie, décision…">${esc(n.text)}</textarea></label>
+    <div class="sheet-actions">${nid ? '<button class="btn sm danger" data-act="noteDelete">Supprimer</button>' : ''}<span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="noteSave">Enregistrer</button></div>`);
+  setTimeout(() => $('#n-text') && $('#n-text').focus(), 250);
+}
+
+/* ---- patient ---- */
+function openPatientSheet(id) {
+  const p = patById(id); SH = { type: 'pat', id };
+  openSheet(`<h3>Patient</h3>
+    <div class="grid2"><label class="f"><span>Nom</span><input id="e-nom" value="${esc(p.nom)}" autocapitalize="characters"></label><label class="f"><span>Prénom</span><input id="e-prenom" value="${esc(p.prenom)}"></label></div>
+    <div class="grid2"><label class="f"><span>Date de naissance</span><input type="date" id="e-ddn" value="${esc(p.ddn)}"></label><label class="f"><span>IPP</span><input id="e-ipp" value="${esc(p.ipp)}" inputmode="numeric"></label></div>
+    <label class="f"><span>Sexe</span>${seg('e-sexe', [['F', 'F'], ['H', 'H']], p.sexe)}</label>
+    <label class="f"><span>Contact (téléphone)</span><input id="e-tel" type="tel" value="${esc(p.tel || '')}"></label>
+    <label class="f"><span>Notes patient</span><textarea id="e-notes" rows="3" placeholder="Antécédents, traitement antiagrégant, médecin traitant…">${esc(p.notes || '')}</textarea></label>
+    <div class="sheet-actions"><button class="btn sm danger" data-act="patDelete">Supprimer</button><span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="patSave">Enregistrer</button></div>`);
+}
+
+/* ====================== formulaire nouveau cas ====================== */
+function viewForm() {
+  const ed = route.id ? procById(route.id) : null;
+  const d = ed ? JSON.parse(JSON.stringify(ed)) : { date: today(), cat: route.cat || 'anev', loc: route.loc || '', cote: route.cote || '', gestes: [], compl: { has: false, txt: '' } };
+  ui.form = { editing: !!ed, id: ed ? ed.id : null, patientId: ed ? ed.patientId : (route.patientId || null), picked: null, protoManual: false, protoId: '', fus: [] };
+  const pat = ui.form.patientId ? patById(ui.form.patientId) : null;
+  let h = '<div class="sec-t"><span>Patient</span></div><div class="card">';
+  if (pat) h += `<div class="row"><b>${esc(nameOf(pat))}</b><span class="muted small">${pat.ipp ? 'IPP ' + esc(pat.ipp) : ''}</span></div>`;
+  else h += (S.patients.length ? seg('pt-mode', [['new', 'Nouveau patient'], ['old', 'Patient existant']], 'new') : '<div class="seg" data-name="pt-mode" hidden><button class="on" data-val="new"></button></div>') + `
+    <div data-when="pt-mode:new">
+      <div class="grid2"><label class="f"><span>Nom *</span><input id="pt-nom" autocapitalize="characters" autocomplete="off"></label><label class="f"><span>Prénom</span><input id="pt-prenom" autocomplete="off"></label></div>
+      <div class="grid2"><label class="f"><span>Date de naissance</span><input type="date" id="pt-ddn"></label><label class="f"><span>IPP</span><input id="pt-ipp" inputmode="numeric" autocomplete="off"></label></div>
+      <label class="f"><span>Sexe</span>${seg('pt-sexe', [['F', 'F'], ['H', 'H']], '')}</label>
+    </div>
+    <div data-when="pt-mode:old"><label class="f"><span>Rechercher</span><input id="pt-search" type="search" placeholder="Nom ou IPP" autocomplete="off"></label><div id="pt-results"></div></div>`;
+  h += `</div><div class="sec-t"><span>Procédure</span></div><div class="card">
+    <label class="f" style="margin-top:0"><span>Date du geste *</span><input type="date" id="p-date" value="${d.date}"></label>
+    <label class="f"><span>Type</span>${chips('p-cat', Object.keys(CATS).map(k => [k, CATS[k].label]), [d.cat], false)}</label>
+    <div id="catPart">${catPart(d)}</div>
+    <label class="f"><span>Matériel</span><textarea id="p-mat" rows="2" placeholder="Microcathéter, coils (nombre, tailles), dispositif…">${esc(d.materiel || '')}</textarea></label>
+    <label class="f"><span>Complication per/post-procédure</span>${seg('p-compl', [['0', 'Aucune'], ['1', 'Oui']], d.compl && d.compl.has ? '1' : '0')}</label>
+    <div data-when="p-compl:1" style="margin-top:8px"><textarea id="p-compl-txt" rows="2" placeholder="Nature, prise en charge, conséquence">${esc(d.compl ? d.compl.txt : '')}</textarea></div>
+    <label class="f"><span>Notes / compte rendu</span><textarea id="p-notes" rows="4">${esc(d.notes || '')}</textarea></label></div>`;
+  if (!ed) h += `<div class="sec-t"><span>Suivi programmé</span></div><div class="card"><label class="f" style="margin-top:0"><span>Protocole</span><select id="p-proto"></select></label><div id="fuPreview"></div></div>`;
+  h += `<div class="form-actions"><button class="btn" data-act="back">Annuler</button><button class="btn pri" data-act="formSave">Enregistrer</button></div>`;
+  return h;
+}
+function catPart(d) {
+  const c = CATS[d.cat] || CATS.autre; let h = '';
+  if (c.locs.length) h += `<label class="f"><span>Localisation</span>${chips('p-locchip', c.locs, [d.loc], false)}</label>`;
+  h += `<div class="grid2"><label class="f"><span>${c.locs.length ? 'ou saisie libre' : 'Localisation'}</span><input id="p-loc" value="${esc(d.loc || '')}" autocomplete="off"></label>
+    <label class="f"><span>Côté</span><select id="p-cote"><option value="">—</option>${COTES.map(x => `<option ${x === d.cote ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>`;
+  if (c.anev) h += `<div class="grid2"><label class="f"><span>Présentation</span>${seg('p-rompu', [['0', 'Non rompu'], ['1', 'Rompu']], d.rompu === true ? '1' : d.rompu === false ? '0' : '')}</label>
+    <label class="f"><span>Taille (mm)</span><input id="p-taille" value="${esc(d.taille || '')}" placeholder="ex. 7 × 5, collet 3"></label></div>`;
+  if (c.gestes.length) h += `<label class="f"><span>Geste(s)</span>${chips('p-gestes', c.gestes, d.gestes || [], true)}</label>`;
+  h += `<label class="f"><span>${c.gestes.length ? 'Autre geste / précision' : 'Geste'}</span><input id="p-geste-libre" value="${esc(d.gesteLibre || '')}"></label>`;
+  if (c.resultat.length) h += `<label class="f"><span>Résultat immédiat</span>${chips('p-res', c.resultat, d.resultat ? [d.resultat] : [], false)}</label>`;
+  return h;
+}
+function autoProto() {
+  const cat = chipVals('p-cat')[0], gestes = chipVals('p-gestes');
+  if (cat === 'anev' && gestes.some(g => /flow diverter/i.test(g)) && S.protocols.some(p => p.id === 'pr-fd')) return 'pr-fd';
+  const m = S.protocols.find(p => p.cat === cat && !(cat === 'anev' && p.id === 'pr-fd')) || S.protocols.find(p => p.cat === cat);
+  return m ? m.id : '';
+}
+function fillProtoSelect() {
+  const sel = $('#p-proto'); if (!sel) return;
+  const cat = chipVals('p-cat')[0];
+  if (!ui.form.protoManual) ui.form.protoId = autoProto();
+  const mine = S.protocols.filter(p => p.cat === cat), other = S.protocols.filter(p => p.cat !== cat);
+  sel.innerHTML = `<option value="">Aucun suivi automatique</option>` + (mine.length ? `<optgroup label="${esc(CATS[cat] ? CATS[cat].label : '')}">${mine.map(p => `<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</optgroup>` : '') + (other.length ? `<optgroup label="Autres protocoles">${other.map(p => `<option value="${p.id}">${esc(p.nom)}</option>`).join('')}</optgroup>` : '');
+  sel.value = ui.form.protoId; regenFus();
+}
+function regenFus() {
+  const pr = S.protocols.find(p => p.id === ui.form.protoId), date = $('#p-date').value || today();
+  ui.form.fus = pr ? pr.steps.map(s => ({ label: 'Contrôle ' + stepLabel(s.n, s.u), mod: s.mod, due: addDelay(date, s.n, s.u), offset: { n: s.n, u: s.u } })) : [];
+  renderFus();
+}
+function renderFus() {
+  const el = $('#fuPreview'); if (!el) return;
+  const past = ui.form.fus.filter(x => x.due < today()).length;
+  el.innerHTML = (ui.form.fus.length ? ui.form.fus.map((x, i) => `<div class="fu-row"><div><b>${esc(x.label)}</b><div class="muted small">${esc(x.mod)}${x.due < today() ? ' · <span style="color:#fca5a5">date passée</span>' : ''}</div></div><input type="date" class="fu-due-in" data-i="${i}" value="${x.due}"><button class="x" data-act="fuPrevDel" data-i="${i}" aria-label="Retirer">×</button></div>`).join('') : '<p class="muted small">Aucun contrôle ne sera programmé.</p>')
+    + (past ? `<label class="chk"><input type="checkbox" id="p-retro"> <span class="small">Saisie rétrospective : marquer les ${past} contrôle${past > 1 ? 's' : ''} déjà passé${past > 1 ? 's' : ''} comme réalisé${past > 1 ? 's' : ''}</span></label>` : '')
+    + `<p class="muted tiny" style="margin:8px 0 0">Dates modifiables. Protocoles à adapter dans Réglages.</p>`;
+}
+function formMount() { fillProtoSelect(); if ($('#pt-search')) renderPtResults(); }
+function renderPtResults() {
+  const el = $('#pt-results'); if (!el) return; const q = norm($('#pt-search').value).trim();
+  let list = S.patients.slice();
+  if (q) list = list.filter(p => norm([p.nom, p.prenom, p.ipp].join(' ')).includes(q));
+  list.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  el.innerHTML = list.slice(0, 8).map(p => `<button type="button" class="list-btn" data-act="pickPatient" data-id="${p.id}"><span><b>${esc(nameOf(p))}</b> <span class="muted small">${p.ipp ? 'IPP ' + esc(p.ipp) : ''}${p.ddn ? ' · ' + fmt(p.ddn) : ''}</span></span>${ui.form.picked === p.id ? '<span class="pill p-done">✓</span>' : ''}</button>`).join('') || '<p class="muted small">Aucun patient trouvé</p>';
+}
+async function formSave(btn) {
+  const F = ui.form, date = $('#p-date').value, cat = chipVals('p-cat')[0];
+  if (!date) return toast('Date du geste requise', true);
+  if (!cat) return toast('Choisis le type de procédure', true);
+  let patientId = F.patientId;
+  if (!patientId) {
+    if (segVal('pt-mode') === 'old') { patientId = F.picked; if (!patientId) return toast('Choisis un patient dans la liste', true); }
+    else {
+      const nom = $('#pt-nom').value.trim(); if (!nom) return toast('Nom du patient requis', true);
+      const ipp = $('#pt-ipp').value.trim(), dup = ipp && S.patients.find(p => p.ipp === ipp);
+      if (dup && confirm(`L'IPP ${ipp} correspond déjà à ${nameOf(dup)}.\n\nOK = ajouter la procédure à ce patient\nAnnuler = créer un nouveau patient`)) patientId = dup.id;
+      else { const p = { id: uid(), nom, prenom: $('#pt-prenom').value.trim(), ddn: $('#pt-ddn').value, ipp, sexe: segVal('pt-sexe'), tel: '', notes: '', created: new Date().toISOString() }; S.patients.push(p); patientId = p.id; }
+    }
+  }
+  const c = CATS[cat], rp = segVal('p-rompu'), hasC = segVal('p-compl') === '1';
+  const data = { date, cat, loc: $('#p-loc').value.trim(), cote: $('#p-cote').value,
+    rompu: c.anev ? (rp === '1' ? true : rp === '0' ? false : null) : null, taille: c.anev ? $('#p-taille').value.trim() : '',
+    gestes: c.gestes.length ? chipVals('p-gestes') : [], gesteLibre: $('#p-geste-libre').value.trim(),
+    resultat: c.resultat.length ? (chipVals('p-res')[0] || '') : '', materiel: $('#p-mat').value.trim(),
+    compl: { has: hasC, txt: hasC ? $('#p-compl-txt').value.trim() : '' }, notes: $('#p-notes').value.trim() };
+  if (F.editing) {
+    const p = procById(F.id), old = p.date; Object.assign(p, data, { updated: new Date().toISOString() });
+    if (old !== date) { const pend = p.followups.filter(x => x.status === 'a_convoquer' && x.offset); if (pend.length && confirm('Recalculer les échéances des contrôles non encore convoqués à partir de la nouvelle date ?')) pend.forEach(x => { x.due = addDelay(date, x.offset.n, x.offset.u); }); }
+    await save(); toast('Procédure mise à jour'); route = { name: 'proc', id: p.id }; render();
+  } else {
+    const retro = $('#p-retro') && $('#p-retro').checked, t = today();
+    const p = Object.assign({ id: uid(), patientId, statut: 'actif', protocolId: F.protoId || '', journal: [], created: new Date().toISOString(),
+      followups: F.fus.map(x => { const f = { id: uid(), label: x.label, mod: x.mod, due: x.due, status: 'a_convoquer' }; if (x.offset && x.due === addDelay(date, x.offset.n, x.offset.u)) f.offset = x.offset; if (retro && x.due < t) { f.status = 'fait'; f.done = x.due; f.note = 'Saisie rétrospective'; } return f; }) }, data);
+    S.procedures.push(p); await save(); toast('Cas enregistré'); route = { name: 'proc', id: p.id }; render(); window.scrollTo(0, 0);
+  }
+}
+
+/* ====================== protocoles (feuilles) ====================== */
+function applyProtoSheet() {
+  const p = procById(route.id);
+  SH = { type: 'apply', pid: p.id };
+  openSheet(`<h3>Appliquer un protocole</h3><p class="muted small" style="margin:0">Les échéances sont calculées depuis le ${fmt(p.date)}. Les contrôles existants sont conservés.</p><div style="margin-top:10px">${S.protocols.map(pr => `<button class="list-btn" data-act="applyProto" data-id="${pr.id}"><span><b>${esc(pr.nom)}</b><div class="muted small">${pr.steps.map(s => stepLabel(s.n, s.u) + ' ' + s.mod).join(' · ')}</div></span>${ic('chev', 16)}</button>`).join('')}</div><div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Fermer</button></div>`);
+}
+function openProtoSheet(id) {
+  const pr = id ? JSON.parse(JSON.stringify(S.protocols.find(x => x.id === id))) : { id: uid(), nom: '', cat: 'anev', steps: [{ n: 1, u: 'ans', mod: 'ARM' }] };
+  SH = { type: 'proto', isNew: !id, pr }; renderProtoSheet();
+}
+function renderProtoSheet() {
+  const pr = SH.pr;
+  openSheet(`<h3>${SH.isNew ? 'Nouveau protocole' : 'Protocole de suivi'}</h3>
+    <label class="f"><span>Nom</span><input id="pr-nom" value="${esc(pr.nom)}" placeholder="ex. Anévrisme non rompu – coils"></label>
+    <label class="f"><span>Type de procédure</span><select id="pr-cat">${Object.keys(CATS).map(k => `<option value="${k}" ${k === pr.cat ? 'selected' : ''}>${CATS[k].label}</option>`).join('')}</select></label>
+    <div class="sec-t" style="margin-top:16px"><span>Contrôles (délai après le geste)</span></div>
+    ${pr.steps.map((s, i) => `<div style="display:grid;grid-template-columns:64px 1fr 1.3fr 36px;gap:6px;margin-bottom:8px"><input type="number" min="1" inputmode="numeric" data-step="${i}" data-k="n" value="${s.n}"><select data-step="${i}" data-k="u">${UNITS.map(u => `<option value="${u[0]}" ${u[0] === s.u ? 'selected' : ''}>${u[1]}</option>`).join('')}</select><select data-step="${i}" data-k="mod">${MODS.map(m => `<option ${m === s.mod ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="x" data-act="stepDel" data-i="${i}">×</button></div>`).join('')}
+    <button class="btn sm" data-act="stepAdd">${ic('plus', 15)} Ajouter un contrôle</button>
+    <div class="sheet-actions">${SH.isNew ? '' : '<button class="btn sm danger" data-act="protoDelete">Supprimer</button>'}<span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="protoSave">Enregistrer</button></div>`);
+}
+function readProtoSheet() { if (!SH || SH.type !== 'proto') return; SH.pr.nom = $('#pr-nom').value; SH.pr.cat = $('#pr-cat').value; $$('[data-step]').forEach(el => { const s = SH.pr.steps[+el.dataset.step]; if (s) s[el.dataset.k] = el.dataset.k === 'n' ? Math.max(1, parseInt(el.value, 10) || 1) : el.value; }); }
+
+/* ====================== activité ====================== */
+function viewStats() {
+  const years = Array.from(new Set(S.procedures.map(p => p.date.slice(0, 4)))).sort().reverse();
+  if (ui.statYear !== 'all' && !years.includes(ui.statYear)) ui.statYear = 'all';
+  const ps = S.procedures.filter(p => ui.statYear === 'all' || p.date.startsWith(ui.statYear));
+  const b = buckets(), active = S.procedures.filter(p => p.statut !== 'clos' && pendingFu(p).length).length;
+  let h = years.length ? chips('stat-year', [['all', 'Tout']].concat(years.map(y => [y, y])), [ui.statYear], false) : '';
+  h += `<div class="stat" style="margin-top:12px"><div class="card"><b class="grad">${ps.length}</b><span class="muted small">procédures</span></div><div class="card"><b>${new Set(ps.map(p => p.patientId)).size}</b><span class="muted small">patients</span></div><div class="card"><b>${active}</b><span class="muted small">cas en suivi actif</span></div><div class="card"><b style="color:${b.late.length ? '#fca5a5' : 'inherit'}">${b.late.length + b.toFill.length}</b><span class="muted small">en retard</span></div></div>`;
+  if (!ps.length) return h + '<div class="empty">Aucune procédure</div>';
+  const count = (arr, f) => { const m = {}; arr.forEach(x => [].concat(f(x)).filter(Boolean).forEach(k => { m[k] = (m[k] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = (rows, tot) => rows.map(r => `<div style="margin:8px 0"><div class="row small"><span>${esc(r[0])}</span><span class="muted">${r[1]}${tot ? ' · ' + Math.round(100 * r[1] / tot) + ' %' : ''}</span></div><div class="bar" style="width:${Math.max(3, 100 * r[1] / rows[0][1])}%"></div></div>`).join('');
+  h += `<div class="sec-t"><span>Par type</span></div><div class="card">${bars(count(ps, p => catOf(p).label), ps.length)}</div>`;
+  const cats = count(ps, p => p.cat).map(r => r[0]);
+  h += `<div class="sec-t"><span>Complications</span></div><div class="card">${cats.map(k => { const a = ps.filter(p => p.cat === k), n = a.filter(p => p.compl.has).length; return `<div class="row small" style="padding:5px 0"><span>${esc(CATS[k] ? CATS[k].label : k)}</span><span>${n}/${a.length} <span class="muted">(${Math.round(100 * n / a.length)} %)</span></span></div>`; }).join('')}</div>`;
+  const g = count(ps, p => p.gestes);
+  if (g.length) h += `<div class="sec-t"><span>Gestes</span></div><div class="card">${bars(g.slice(0, 10))}</div>`;
+  const an = ps.filter(p => p.cat === 'anev' && p.resultat);
+  if (an.length) h += `<div class="sec-t"><span>Anévrismes – résultat immédiat</span></div><div class="card">${bars(count(an, p => p.resultat), an.length)}</div>`;
+  const tb = ps.filter(p => p.cat === 'thrombectomie' && p.resultat);
+  if (tb.length) { const ok = tb.filter(p => /2b|2c|3$/.test(p.resultat)).length; h += `<div class="sec-t"><span>Thrombectomies</span></div><div class="card"><div class="row small"><span>Recanalisation eTICI ≥ 2b50</span><b>${ok}/${tb.length} (${Math.round(100 * ok / tb.length)} %)</b></div>${bars(count(tb, p => p.resultat), tb.length)}</div>`; }
+  return h;
+}
+
+/* ====================== réglages ====================== */
+function viewSettings() {
+  const st = S.settings, lb = S.meta.lastBackup;
+  return `<div class="sec-t"><span>Sauvegarde</span></div><div class="card">
+    <div class="small">${lb ? 'Dernière sauvegarde : <b>' + fmt(lb) + '</b> (' + rel(lb) + ')' : '<span style="color:#fcd34d">Aucune sauvegarde effectuée</span>'}</div>
+    <button class="btn pri block" data-act="backup">Exporter une sauvegarde chiffrée</button>
+    <button class="btn block" data-act="restorePick">Restaurer une sauvegarde</button>
+    <p class="muted tiny" style="margin:8px 0 0">Le fichier est chiffré avec ton mot de passe actuel : tu peux le ranger dans iCloud Drive ou l'envoyer par mail sans risque. Restaurer remplace toutes les données de l'appli.</p></div>
+  <div class="sec-t"><span>Rappels dans le Calendrier</span></div><div class="card">
+    <div class="grid2"><label class="f" style="margin-top:0"><span>Rappel de convocation</span><select data-set="icsLeadJ">${[[14, '2 sem. avant'], [28, '4 sem. avant'], [42, '6 sem. avant'], [56, '8 sem. avant'], [90, '3 mois avant']].map(o => `<option value="${o[0]}" ${o[0] === st.icsLeadJ ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+    <label class="f" style="margin-top:0"><span>Identité dans l'agenda</span><select data-set="icsId"><option value="ipp" ${st.icsId === 'ipp' ? 'selected' : ''}>IPP seul</option><option value="init" ${st.icsId === 'init' ? 'selected' : ''}>Initiales + IPP</option></select></label></div>
+    <button class="btn block" data-act="icsAll" data-mode="new">${ic('cal', 16)} Exporter les nouveaux rappels</button>
+    <button class="btn block sm" data-act="icsAll" data-mode="all">Réexporter tous les contrôles en attente</button>
+    <p class="muted tiny" style="margin:8px 0 0">Jamais de nom dans l'agenda (il se synchronise avec iCloud).</p></div>
+  <div class="sec-t"><span>Protocoles de suivi</span></div><div class="card">
+    <p class="muted tiny" style="margin:0 0 4px">Modèles proposés par défaut, à adapter à ta pratique.</p>
+    ${S.protocols.map(pr => `<button class="list-btn" data-act="editProto" data-id="${pr.id}"><span><b>${esc(pr.nom)}</b><div class="muted small">${pr.steps.map(s => stepLabel(s.n, s.u) + ' ' + s.mod).join(' · ')}</div></span>${ic('chev', 16)}</button>`).join('')}
+    <button class="btn block sm" data-act="editProto">${ic('plus', 15)} Nouveau protocole</button></div>
+  <div class="sec-t"><span>Affichage & sécurité</span></div><div class="card">
+    <div class="grid2"><label class="f" style="margin-top:0"><span>Horizon « À convoquer »</span><select data-set="horizonJ">${[30, 60, 90, 120].map(n => `<option value="${n}" ${n === st.horizonJ ? 'selected' : ''}>${n} jours</option>`).join('')}</select></label>
+    <label class="f" style="margin-top:0"><span>Verrouillage auto</span><select data-set="lockMin">${[1, 2, 5, 10].map(n => `<option value="${n}" ${n === st.lockMin ? 'selected' : ''}>${n} min</option>`).join('')}</select></label></div>
+    <button class="btn block" data-act="pwSheet">Changer le mot de passe</button></div>
+  <div class="sec-t"><span>Export pour analyse</span></div><div class="card">
+    <label class="chk" style="margin-top:0"><input type="checkbox" id="csv-anon" checked> <span class="small">Anonymisé (sans nom, date de naissance, IPP ni notes libres)</span></label>
+    <button class="btn block" data-act="csv">Exporter le tableau (CSV / Excel)</button></div>
+  <div class="sec-t"><span>Zone sensible</span></div><div class="card"><button class="btn block danger" data-act="wipeSheet">Effacer toutes les données</button></div>
+  <p class="muted tiny" style="text-align:center;margin-top:14px">Suivi Bloc v${VERSION} · ${S.patients.length} patients · ${S.procedures.length} procédures<br>Stockage : ${Store.mode === 'idb' ? 'IndexedDB (local, chiffré)' : Store.mode === 'ls' ? 'localStorage (local, chiffré)' : '<span style="color:#fca5a5">mémoire seulement</span>'}</p>`;
+}
+
+/* ====================== fichiers : sauvegarde, CSV, ICS ====================== */
+function fileSheet(title, desc, file, onShared, extra) {
+  SH = { type: 'file', file, onShared };
+  openSheet(`<h3>${esc(title)}</h3><p class="muted small">${desc}</p>
+    <button class="btn pri block" data-act="shareFile">Partager / Enregistrer dans Fichiers</button>${extra || ''}
+    <div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Fermer</button></div>`);
+}
+async function shareFile() {
+  const { file, onShared } = SH; const f = new File([file.content], file.name, { type: file.mime });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: file.name }); }
+    else { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 4000); }
+    if (onShared) await onShared(); closeSheet(); render();
+  } catch (e) { if (e && e.name === 'AbortError') return; toast('Partage impossible : ' + e.message, true); }
+}
+async function backup() {
+  await saveChain; const e = await encStr(KEY, JSON.stringify(Object.assign({}, S, { meta: Object.assign({}, S.meta, { lastBackup: today() }) })));
+  const env = { app: APP, kind: 'backup', v: 1, created: new Date().toISOString(), counts: { patients: S.patients.length, procedures: S.procedures.length }, kdf: KDF, iv: e.iv, ct: e.ct };
+  fileSheet('Sauvegarde prête', `${S.patients.length} patients, ${S.procedures.length} procédures. Fichier chiffré : choisis « Enregistrer dans Fichiers » (iCloud Drive) ou envoie-le-toi.`,
+    { name: `suivi-bloc_${today()}.json`, mime: 'application/json', content: JSON.stringify(env) },
+    async () => { S.meta.lastBackup = today(); await save(); toast('Sauvegarde exportée'); });
+}
+const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) { const out = []; let cur = ''; for (const ch of line) { if (TE.encode(cur + ch).length > 74) { out.push(cur); cur = ' ' + ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); }
+function buildIcs(items) {
+  const st = S.settings, stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), t = today();
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Suivi Bloc//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  items.forEach(({ f, p, pat }) => {
+    let d = addDelay(f.due, -st.icsLeadJ, 'j'); if (d < t) d = t;
+    const who = (st.icsId === 'init' && pat ? initials(pat) + ' ' : '') + (pat && pat.ipp ? 'IPP ' + pat.ipp : 'patient sans IPP');
+    const sum = `Convoquer ${who} – ${f.label} (${f.mod})`;
+    L.push('BEGIN:VEVENT', 'UID:' + f.id + '@suivi-bloc', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + d.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDelay(d, 1, 'j').replace(/-/g, ''),
+      icsFold('SUMMARY:' + icsEsc(sum)), icsFold('DESCRIPTION:' + icsEsc(`Échéance du contrôle : ${fmt(f.due)}. Détails dans Suivi Bloc.`)), 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', icsFold('DESCRIPTION:' + icsEsc(sum)), 'END:VALARM', 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR'); return L.join('\r\n') + '\r\n';
+}
+function icsExport(items, label) {
+  if (!items.length) return toast('Aucun rappel à exporter');
+  const content = buildIcs(items);
+  const url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(content);
+  fileSheet(label, `${items.length} rappel${items.length > 1 ? 's' : ''} (rappel ${S.settings.icsLeadJ} j avant chaque échéance, à 9 h). Sur iPhone : « Partager », puis ouvrir le fichier et « Tout ajouter » au Calendrier.`,
+    { name: `suivi-bloc_rappels_${today()}.ics`, mime: 'text/calendar', content },
+    async () => { items.forEach(x => { x.f.icsAt = today(); }); await save(); toast('Rappels exportés'); },
+    `<a class="btn block" href="${url}" target="_blank" rel="noopener" data-act="icsOpened">Ouvrir directement dans Calendrier</a>`);
+}
+function csvExport(anon) {
+  const sep = ';', q = v => { v = v == null ? '' : String(v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const ids = {}; let k = 0; S.patients.forEach(p => { ids[p.id] = 'P' + String(++k).padStart(3, '0'); });
+  const head = (anon ? ['Code patient'] : ['Nom', 'Prénom', 'Date naissance', 'IPP']).concat(['Sexe', 'Âge au geste', 'Date geste', 'Type', 'Localisation', 'Côté', 'Rompu', 'Taille', 'Gestes', 'Matériel', 'Résultat immédiat', 'Complication', 'Détail complication', 'Statut suivi', 'Contrôles faits', 'Contrôles en attente', 'Dernier contrôle', 'Dernier résultat', 'Dernier mRS'], anon ? [] : ['Notes']);
+  const rows = S.procedures.slice().sort((a, b) => a.date.localeCompare(b.date)).map(p => {
+    const pt = patById(p.patientId) || {}, done = p.followups.filter(f => f.status === 'fait').sort((a, b) => a.done.localeCompare(b.done)), last = done[done.length - 1];
+    return (anon ? [ids[pt.id]] : [pt.nom, pt.prenom, fmt(pt.ddn), pt.ipp]).concat([pt.sexe, age(pt.ddn, p.date), fmt(p.date), catOf(p).label, p.loc, p.cote, p.rompu == null ? '' : p.rompu ? 'oui' : 'non', p.taille, p.gestes.concat(p.gesteLibre ? [p.gesteLibre] : []).join(' + '), p.materiel, p.resultat, p.compl.has ? 'oui' : 'non', p.compl.txt, p.statut === 'clos' ? 'clos' + (p.cloture ? ' (' + p.cloture.motif + ')' : '') : 'actif', done.length, pendingFu(p).length, last ? fmt(last.done) : '', last ? last.res : '', last ? last.mrs : ''], anon ? [] : [p.notes]).map(q).join(sep);
+  });
+  const content = '\ufeff' + [head.map(q).join(sep)].concat(rows).join('\r\n');
+  fileSheet('Tableau prêt', `${rows.length} procédures. ${anon ? 'Version anonymisée.' : '<span style="color:#fcd34d">Contient les noms : ne pas le laisser traîner.</span>'} S'ouvre dans Excel / Numbers.`, { name: `suivi-bloc_${anon ? 'anonyme_' : ''}${today()}.csv`, mime: 'text/csv', content });
+}
+
+/* ====================== actions ====================== */
+const A = {
+  tab: el => { stack.length = 0; route = { name: el.dataset.tab }; render(); window.scrollTo(0, 0); },
+  back, lock, closeSheet,
+  newCase: () => go({ name: 'form' }),
+  newCaseFor: el => go({ name: 'form', patientId: el.dataset.id }),
+  openPatient: el => go({ name: 'patient', id: el.dataset.id }),
+  openProc: el => go({ name: 'proc', id: el.dataset.id }),
+  editProc: el => go({ name: 'form', id: el.dataset.id }),
+  editPatient: el => openPatientSheet(el.dataset.id),
+  segPick: el => { $$('button', el.parentNode).forEach(b => b.classList.toggle('on', b === el)); syncWhen(); },
+  chip: el => {
+    const box = el.parentNode, name = box.dataset.name;
+    if (box.dataset.multi) el.classList.toggle('on');
+    else { const was = el.classList.contains('on'); $$('.chip', box).forEach(b => b.classList.remove('on')); if (!was || name === 'p-cat' || name === 'flt-cat' || name === 'stat-year') el.classList.add('on'); }
+    if (name === 'p-cat') { const cat = el.dataset.val; $('#catPart').innerHTML = catPart({ cat, gestes: [], compl: {} }); syncWhen(); fillProtoSelect(); }
+    else if (name === 'p-gestes') fillProtoSelect();
+    else if (name === 'p-locchip') { const v = chipVals('p-locchip')[0]; $('#p-loc').value = v || ''; }
+    else if (name === 'flt-cat') { ui.cat = el.dataset.val; renderPatientList(); }
+    else if (name === 'stat-year') { ui.statYear = el.dataset.val; render(); }
+  },
+  pickPatient: el => { ui.form.picked = el.dataset.id; renderPtResults(); },
+  fuPrevDel: el => { ui.form.fus.splice(+el.dataset.i, 1); renderFus(); },
+  formSave: el => formSave(el),
+  fuQuick: el => openFu(el.dataset.p, el.dataset.f, el.dataset.pre),
+  openFu: el => openFu(el.dataset.p, el.dataset.f),
+  fuNew: () => openFu(route.id, null),
+  fuSave,
+  fuDelete: async () => { if (!confirm('Supprimer ce contrôle ?')) return; const p = procById(SH.pid); p.followups = p.followups.filter(f => f.id !== SH.fid); await save(); closeSheet(); render(); },
+  fuIcs: () => { const p = procById(SH.pid), f = p.followups.find(x => x.id === SH.fid); if (!f) return; icsExport([{ f, p, pat: patById(p.patientId) }], 'Rappel prêt'); },
+  noteNew: () => openNote(route.id, null),
+  openNote: el => openNote(route.id, el.dataset.n),
+  noteSave: async () => { const p = procById(SH.pid), text = $('#n-text').value.trim(); if (!text) return toast('Note vide', true); let n = p.journal.find(x => x.id === SH.nid); if (!n) { n = { id: SH.nid }; p.journal.push(n); } n.date = $('#n-date').value || today(); n.text = text; await save(); closeSheet(); render(); },
+  noteDelete: async () => { if (!confirm('Supprimer cette note ?')) return; const p = procById(SH.pid); p.journal = p.journal.filter(n => n.id !== SH.nid); await save(); closeSheet(); render(); },
+  patSave: async () => { const p = patById(SH.id); Object.assign(p, { nom: $('#e-nom').value.trim(), prenom: $('#e-prenom').value.trim(), ddn: $('#e-ddn').value, ipp: $('#e-ipp').value.trim(), sexe: segVal('e-sexe'), tel: $('#e-tel').value.trim(), notes: $('#e-notes').value.trim() }); await save(); closeSheet(); render(); },
+  patDelete: async () => { const p = patById(SH.id), n = procsOf(p.id).length; if (!confirm(`Supprimer ${nameOf(p)} et ses ${n} procédure(s) ? Action définitive.`)) return; S.procedures = S.procedures.filter(x => x.patientId !== p.id); S.patients = S.patients.filter(x => x.id !== p.id); await save(); closeSheet(); stack.length = 0; route = { name: 'patients' }; render(); toast('Patient supprimé'); },
+  procDelete: async () => { const p = procById(route.id); if (!confirm('Supprimer cette procédure et tout son suivi ? Action définitive.')) return; S.procedures = S.procedures.filter(x => x.id !== p.id); await save(); back(); toast('Procédure supprimée'); },
+  retreat: () => { const p = procById(route.id); go({ name: 'form', patientId: p.patientId, cat: p.cat, loc: p.loc, cote: p.cote }); },
+  procCloseSheet: () => { SH = { type: 'close', pid: route.id }; openSheet(`<h3>Clore le suivi</h3><p class="muted small" style="margin:0">Les contrôles en attente ne seront plus proposés. Réversible.</p><label class="f"><span>Motif</span>${chips('cl-motif', CLOSE_MOTIFS, ['Fin du protocole'], false)}</label><label class="f"><span>Précision</span><input id="cl-note"></label><div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="procClose">Clore</button></div>`); },
+  procClose: async () => { const p = procById(SH.pid); p.statut = 'clos'; p.cloture = { motif: chipVals('cl-motif')[0] || 'Autre', note: $('#cl-note').value.trim(), date: today() }; await save(); closeSheet(); render(); },
+  procReopen: async () => { const p = procById(route.id); p.statut = 'actif'; delete p.cloture; await save(); render(); },
+  applyProtoSheet,
+  applyProto: async el => { const p = procById(SH.pid), pr = S.protocols.find(x => x.id === el.dataset.id); pr.steps.forEach(s => p.followups.push({ id: uid(), label: 'Contrôle ' + stepLabel(s.n, s.u), mod: s.mod, due: addDelay(p.date, s.n, s.u), offset: { n: s.n, u: s.u }, status: 'a_convoquer' })); await save(); closeSheet(); render(); toast(pr.steps.length + ' contrôle(s) ajouté(s)'); },
+  editProto: el => openProtoSheet(el.dataset.id),
+  stepAdd: () => { readProtoSheet(); const l = SH.pr.steps[SH.pr.steps.length - 1]; SH.pr.steps.push({ n: 1, u: 'ans', mod: l ? l.mod : 'ARM' }); renderProtoSheet(); },
+  stepDel: el => { readProtoSheet(); SH.pr.steps.splice(+el.dataset.i, 1); renderProtoSheet(); },
+  protoSave: async () => { readProtoSheet(); const pr = SH.pr; if (!pr.nom.trim()) return toast('Nom requis', true); if (!pr.steps.length) return toast('Au moins un contrôle', true); pr.steps.sort((a, b) => addDelay('2000-01-01', a.n, a.u).localeCompare(addDelay('2000-01-01', b.n, b.u))); const i = S.protocols.findIndex(x => x.id === pr.id); if (i >= 0) S.protocols[i] = pr; else S.protocols.push(pr); await save(); closeSheet(); render(); toast('Protocole enregistré'); },
+  protoDelete: async () => { if (!confirm('Supprimer ce protocole ? (les contrôles déjà programmés restent)')) return; S.protocols = S.protocols.filter(x => x.id !== SH.pr.id); await save(); closeSheet(); render(); },
+  backup, shareFile,
+  icsOpened: () => { if (SH && SH.onShared) SH.onShared(); },
+  icsAll: el => { const items = []; S.procedures.forEach(p => { if (p.statut === 'clos') return; p.followups.forEach(f => { if (f.status === 'a_convoquer' && (el.dataset.mode === 'all' || !f.icsAt)) items.push({ f, p, pat: patById(p.patientId) }); }); }); icsExport(items, 'Rappels prêts'); },
+  csv: () => csvExport($('#csv-anon').checked),
+  restorePick: el => { ui.restoreFromSetup = !!el.dataset.setup; $('#file-in').value = ''; $('#file-in').click(); },
+  restoreGo: async el => {
+    const env = ui.restoreEnv, pw = $('#rs-pw').value; if (!pw) return;
+    await busy(el, async () => {
+      let k, data; try { k = await deriveKey(pw, env.kdf); data = await decObj(k, env); } catch (e) { return toast('Mot de passe incorrect pour ce fichier', true); }
+      data = migrate(data);
+      if (!ui.restoreFromSetup && !confirm(`Remplacer les données actuelles (${S.patients.length} patients) par la sauvegarde (${data.patients.length} patients) ?`)) return;
+      if (ui.restoreFromSetup) { KEY = k; KDF = env.kdf; }
+      S = data; await save(); closeSheet(); ui.restoreEnv = null;
+      if (ui.restoreFromSetup) enterApp(); else { stack.length = 0; route = { name: 'todo' }; render(); }
+      toast('Sauvegarde restaurée');
+    });
+  },
+  pwSheet: () => { SH = { type: 'pw' }; openSheet(`<h3>Changer le mot de passe</h3><label class="f"><span>Mot de passe actuel</span><input type="password" id="pw-old"></label><label class="f"><span>Nouveau (8 caractères min.)</span><input type="password" id="pw-n1"></label><label class="f"><span>Confirmer</span><input type="password" id="pw-n2"></label><p class="muted tiny">Les anciennes sauvegardes resteront lisibles avec l'ancien mot de passe.</p><div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="pwSave">Changer</button></div>`); },
+  pwSave: async el => {
+    const o = $('#pw-old').value, a = $('#pw-n1').value, b = $('#pw-n2').value;
+    if (a.length < 8) return toast('8 caractères minimum', true); if (a !== b) return toast('Les deux mots de passe diffèrent', true);
+    await busy(el, async () => {
+      try { const v = await Store.get('vault'); await decObj(await deriveKey(o, v.kdf), v); } catch (e) { return toast('Mot de passe actuel incorrect', true); }
+      await saveChain; KDF = newKdf(); KEY = await deriveKey(a, KDF); await save(); closeSheet(); toast('Mot de passe changé');
+    });
+  },
+  wipeSheet: () => { SH = { type: 'wipe' }; openSheet(`<h3>Effacer toutes les données</h3><p class="small">Supprime définitivement les ${S.patients.length} patients et ${S.procedures.length} procédures de ce téléphone. Les fichiers de sauvegarde déjà exportés ne sont pas touchés.</p><label class="f"><span>Tape EFFACER pour confirmer</span><input id="wipe-in" autocapitalize="characters"></label><div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn danger" data-act="wipe">Effacer</button></div>`); },
+  wipe: async () => { if ($('#wipe-in').value.trim().toUpperCase() !== 'EFFACER') return toast('Tape EFFACER', true); await saveChain; await Store.del('vault'); KEY = null; S = null; closeSheet(); renderLock(); }
+};
+
+/* ====================== écouteurs ====================== */
+document.addEventListener('click', e => {
+  if (e.target.closest('a[href^="tel:"]')) return;
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = A[el.dataset.act]; if (!fn) return;
+  if (el.tagName !== 'A' || el.dataset.act !== 'icsOpened') e.preventDefault();
+  Promise.resolve(fn(el, e)).catch(err => { console.error(err); toast('Erreur : ' + err.message, true); });
+});
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'unlockForm') doUnlock(); if (e.target.id === 'setupForm') doSetup(); });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { ui.q = t.value; renderPatientList(); }
+  else if (t.id === 'pt-search') renderPtResults();
+  else if (t.id === 'p-loc') { $$('.chips[data-name="p-locchip"] .chip').forEach(b => b.classList.toggle('on', b.dataset.val === t.value.trim())); }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'p-proto') { ui.form.protoManual = true; ui.form.protoId = t.value; regenFus(); }
+  else if (t.id === 'p-date' && ui.form && !ui.form.editing) regenFus();
+  else if (t.classList.contains('fu-due-in')) { const x = ui.form.fus[+t.dataset.i]; if (x && t.value) { x.due = t.value; renderFus(); } }
+  else if (t.dataset.set) { S.settings[t.dataset.set] = /^\d+$/.test(t.value) ? +t.value : t.value; await save(); if (t.dataset.set === 'horizonJ') updateBadge(); toast('Réglage enregistré'); }
+  else if (t.id === 'file-in' && t.files[0]) {
+    try {
+      const env = JSON.parse(await t.files[0].text());
+      if (env.app !== APP || !env.kdf || !env.ct) throw new Error('format');
+      ui.restoreEnv = env; SH = { type: 'restore' };
+      openSheet(`<h3>Restaurer la sauvegarde</h3><p class="muted small">Créée le ${fmt(env.created.slice(0, 10))}${env.counts ? ' · ' + env.counts.patients + ' patients, ' + env.counts.procedures + ' procédures' : ''}.</p><label class="f"><span>Mot de passe de cette sauvegarde</span><input type="password" id="rs-pw"></label>${ui.restoreFromSetup ? '<p class="muted tiny">Ce mot de passe deviendra celui de l\'appli sur ce téléphone.</p>' : ''}<div class="sheet-actions"><span class="sp"></span><button class="btn" data-act="closeSheet">Annuler</button><button class="btn pri" data-act="restoreGo">Restaurer</button></div>`);
+    } catch (err) { toast("Ce fichier n'est pas une sauvegarde Suivi Bloc", true); }
+  }
+});
+
+/* ====================== démarrage ====================== */
+(async function boot() {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  await Store.open(); renderLock();
+})();
+})();
+</script>
+</body>
+</html>
